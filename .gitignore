@@ -1,0 +1,9 @@
+# Never commit secrets or local state
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.bak
+.claude-auto-state.json
+secrets*
