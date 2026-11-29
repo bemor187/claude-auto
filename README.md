@@ -377,3 +377,7 @@ Process values take priority; otherwise the User-level values set with `setx` ar
 - **Detection without exiting:** a watcher that tails the transcript and relaunches on the fly.
 
 Contributions and real-world limit message samples are welcome.
+
+## License
+
+[MIT](LICENSE)
