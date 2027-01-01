@@ -10,6 +10,7 @@ PRs must come from branches named `freebuff/issue-N`, where N is the issue numbe
 Work the Freebuff queue for bemor187/claude-auto. Read AGENTS.md and FREEBUFF.md first and follow them.
 
 Repeat until the queue is empty or I stop you:
+0. First, fix any of your open PRs labeled freebuff-changes-requested, using the reviewer comment. Read the comments with `gh pr view <PR> --comments`, check out that PR with `gh pr checkout <PR>`, fix what the reviewer reported, rerun the checks, push to the same branch, and comment on the PR saying what you changed. Keep the same PR open; the reviewer checks the new commit. Skip anything labeled needs-brian or blocked.
 1. Run `git checkout main` and `git pull`.
 2. List the queue: `gh issue list -R bemor187/claude-auto --state open --label lane:freebuff --search "sort:created-asc" --limit 100`.
 3. Pick the oldest open lane:freebuff issue that has no open PR for it. Check with `gh pr list --state open --search "<N> in:title,body"` and skip the issue if a PR already mentions it. Also skip any issue labeled needs-brian or blocked.
