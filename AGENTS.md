@@ -12,3 +12,14 @@ All agents (Claude, GrokBot / Grok, local models, any other) coordinate through 
 Claims end when the PR merges or closes, on a `RELEASE` comment, or after 24 hours with no push or comment. Full protocol: [AGENT_CLAIMS.md](AGENT_CLAIMS.md).
 
 Shared logs in this repo, never claimed (add only your own entry): `HANDOFF.md`, `promotion.md`.
+
+## Freebuff
+
+Freebuff works the issues labeled `lane:freebuff`. Its instructions and the paste-once prompt are in [FREEBUFF.md](FREEBUFF.md).
+
+- Work on a branch named `freebuff/issue-N`, where N is the issue number. Never commit to `main`.
+- Run the checks listed in FREEBUFF.md under "How a PR gets checked" before opening a PR.
+- Open a pull request into `main` whose body says `Closes #N`.
+- Never merge your own PR. Brian or Controller reviews and merges.
+- Never commit secrets, tokens, passwords, .env files or personal data.
+- Skip any issue labeled `needs-brian` or `blocked`.
