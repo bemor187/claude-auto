@@ -23,3 +23,15 @@ Freebuff works the issues labeled `lane:freebuff`. Its instructions and the past
 - Never merge your own PR. Brian or Controller reviews and merges.
 - Never commit secrets, tokens, passwords, .env files or personal data.
 - Skip any issue labeled `needs-brian` or `blocked`.
+
+## Capy
+
+Capy works the issues labeled `lane:capy`.
+
+- Work on a branch named `capy/issue-N`, where N is the issue number. Never commit to the default branch.
+- Run the checks listed in FREEBUFF.md under "How a PR gets checked" before opening a PR.
+- Open a pull request into `main` whose body says `Closes #N`.
+- Never merge your own PR, and never turn on auto-merge.
+- Never commit secrets, tokens, passwords, .env files or personal data.
+- Skip any issue labeled `needs-brian` or `blocked`.
+
