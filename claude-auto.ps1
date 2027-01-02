@@ -135,19 +135,57 @@ function Format-Local($iso) {
     return $t.ToLocalTime().ToString('ddd MMM d h:mm tt')
 }
 
-# Parse "3:45pm", "8:30pm", "3pm", "Mon 12:00am", "Mon 12:00am (America/New_York)" into a local DateTime.
-# A time already past rolls to the next day (or next week for a weekday). Returns $null if unparseable.
+# Parse "3:45pm", "8:30pm", "3pm", "Mon 12:00am", "Mon 12:00am (America/New_York)",
+# "Jan 3, 5pm", "Jan 3 at 5:30pm", "January 3 5pm", "17:00", "Wed 17:00" into a local DateTime.
+# A time already past rolls to the next day (or next week for a weekday). A dated time uses
+# the year of $Now and rolls to the next year if already past. Returns $null if unparseable.
 function ConvertFrom-ResetText([string]$Text, [datetime]$Now = (Get-Date)) {
     if (-not $Text) { return $null }
     $t = ($Text -replace '\(.*?\)', '').Trim()
+
+    # Dated form: "<Mon> <d>[,] [at] <h>[:mm][am|pm]", e.g. "Jan 3, 5pm", "Jan 3 at 5:30pm", "January 3 5pm".
+    $dm = [regex]::Match($t, '(?i)^(?<mon>jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(?<day>\d{1,2})(?:st|nd|rd|th)?\s*(?:,|\bat\b)?\s*(?<h>\d{1,2})(?::(?<min>\d{2}))?\s*(?<ap>am|pm)?\b')
+    if ($dm.Success) {
+        $months = @{ jan = 1; january = 1; feb = 2; february = 2; mar = 3; march = 3; apr = 4; april = 4; may = 5
+                     jun = 6; june = 6; jul = 7; july = 7; aug = 8; august = 8; sep = 9; sept = 9; september = 9
+                     oct = 10; october = 10; nov = 11; november = 11; dec = 12; december = 12 }
+        $month = $months[$dm.Groups['mon'].Value.ToLower()]
+        $day = [int]$dm.Groups['day'].Value
+        $h = [int]$dm.Groups['h'].Value
+        $min = if ($dm.Groups['min'].Success) { [int]$dm.Groups['min'].Value } else { 0 }
+        if ($day -lt 1 -or $day -gt [DateTime]::DaysInMonth($Now.Year, $month) -or $min -gt 59) { return $null }
+        if ($dm.Groups['ap'].Success) {
+            if ($h -lt 1 -or $h -gt 12) { return $null }
+            $h = $h % 12
+            if ($dm.Groups['ap'].Value -ieq 'pm') { $h += 12 }
+        } else {
+            # 24-hour form needs HH:mm.
+            if (-not $dm.Groups['min'].Success -or $h -gt 23) { return $null }
+        }
+        $candidate = Get-Date -Year $Now.Year -Month $month -Day $day -Hour $h -Minute $min -Second 0 -Millisecond 0
+        if ($candidate -le $Now) { $candidate = $candidate.AddYears(1) }
+        return $candidate
+    }
+
+    # 12-hour form with optional weekday: "3:45pm", "3pm", "Mon 12:00am".
     $m = [regex]::Match($t, '(?i)^(?:(?<dow>mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)?(?<h>\d{1,2})(?::(?<min>\d{2}))?\s*(?<ap>am|pm)\b')
-    if (-not $m.Success) { return $null }
-    $h = [int]$m.Groups['h'].Value
-    $min = if ($m.Groups['min'].Success) { [int]$m.Groups['min'].Value } else { 0 }
-    if ($h -lt 1 -or $h -gt 12 -or $min -gt 59) { return $null }
-    $h = $h % 12
-    if ($m.Groups['ap'].Value -ieq 'pm') { $h += 12 }
-    $candidate = $Now.Date.AddHours($h).AddMinutes($min)
+    if ($m.Success) {
+        $h = [int]$m.Groups['h'].Value
+        $min = if ($m.Groups['min'].Success) { [int]$m.Groups['min'].Value } else { 0 }
+        if ($h -lt 1 -or $h -gt 12 -or $min -gt 59) { return $null }
+        $h = $h % 12
+        if ($m.Groups['ap'].Value -ieq 'pm') { $h += 12 }
+        $candidate = $Now.Date.AddHours($h).AddMinutes($min)
+    } else {
+        # 24-hour form with optional weekday: "17:00", "Wed 17:00".
+        $m = [regex]::Match($t, '(?i)^(?:(?<dow>mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)?(?<h>\d{1,2}):(?<min>\d{2})\b')
+        if (-not $m.Success) { return $null }
+        $h = [int]$m.Groups['h'].Value
+        $min = [int]$m.Groups['min'].Value
+        if ($h -gt 23 -or $min -gt 59) { return $null }
+        $candidate = $Now.Date.AddHours($h).AddMinutes($min)
+    }
+
     if ($m.Groups['dow'].Success) {
         $days = @{ sun = 0; mon = 1; tue = 2; wed = 3; thu = 4; fri = 5; sat = 6 }
         $target = $days[$m.Groups['dow'].Value.Substring(0, 3).ToLower()]
@@ -373,6 +411,15 @@ function Invoke-SelfTest {
     Check 'Wed 5pm -> today'             ((ConvertFrom-ResetText 'Wed 5pm' $now) -eq (Get-Date '2026-11-25 17:00'))
     Check '8:30pm (America/New_York)'    ((ConvertFrom-ResetText '8:30pm (America/New_York)' $now) -eq $now.Date.AddHours(20).AddMinutes(30))
     Check 'garbage -> $null'             ($null -eq (ConvertFrom-ResetText 'soon' $now))
+    $jan2 = Get-Date -Year 2027 -Month 1 -Day 2 -Hour 12 -Minute 0 -Second 0 -Millisecond 0
+    Check 'Jan 3, 5pm -> Jan 3 17:00'          ((ConvertFrom-ResetText 'Jan 3, 5pm' $jan2) -eq (Get-Date '2027-01-03 17:00'))
+    Check 'Jan 3 at 5:30pm -> Jan 3 17:30'     ((ConvertFrom-ResetText 'Jan 3 at 5:30pm' $jan2) -eq (Get-Date '2027-01-03 17:30'))
+    Check 'January 3 5pm -> Jan 3 17:00'       ((ConvertFrom-ResetText 'January 3 5pm' $jan2) -eq (Get-Date '2027-01-03 17:00'))
+    Check '17:00 -> today 17:00'               ((ConvertFrom-ResetText '17:00' $jan2) -eq (Get-Date '2027-01-02 17:00'))
+    Check 'Wed 17:00 -> Wed Jan 6 17:00'       ((ConvertFrom-ResetText 'Wed 17:00' $jan2) -eq (Get-Date '2027-01-06 17:00'))
+    Check 'Dec 31, 11pm -> Dec 31 23:00'       ((ConvertFrom-ResetText 'Dec 31, 11pm' $jan2) -eq (Get-Date '2027-12-31 23:00'))
+    Check 'Jan 1, 11pm (past) -> next year'    ((ConvertFrom-ResetText 'Jan 1, 11pm' $jan2) -eq (Get-Date '2028-01-01 23:00'))
+    Check 'Feb 30, 5pm -> $null'               ($null -eq (ConvertFrom-ResetText 'Feb 30, 5pm' $jan2))
 
     Write-Host 'Transcript detection (synthetic transcripts in a temp folder):'
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ("claude-auto-test-" + [guid]::NewGuid().ToString('N'))

@@ -256,6 +256,11 @@ Reset times are read as **local** time:
 | `Mon 12:00am` | next Monday 00:00 |
 | `Wed 1pm` | next Wednesday 13:00 (rolls a week) |
 | `8:30pm (America/New_York)` | today 20:30. The trailing zone label is ignored. |
+| `17:00` | today 17:00 (24-hour time, no am/pm; rolls to the next day if already past) |
+| `Wed 17:00` | next Wednesday 17:00 (today if it is still ahead) |
+| `Jan 3, 5pm` | Jan 3 17:00 of the current year (next year if that moment is already past) |
+| `Jan 3 at 5:30pm` | Jan 3 17:30 of the current year (next year if already past). The comma and `at` are optional, so `Jan 3 5pm`, `Jan 3, 5:30pm` and `January 3 5pm` work too. Month names can be 3 letters or full, any case. |
+| `Jan 3, 17:00` | Jan 3 17:00 (24-hour time after a date) |
 | anything else | now + 1 hour, with a warning |
 
 ## State file
