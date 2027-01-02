@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  selftest:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run self-test
+        shell: pwsh
+        run: |
+          $out = & ./claude-auto.ps1 -SelfTest 2>&1 | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Self-test exited with code $LASTEXITCODE"
+            exit 1
+          }
+          if ($out -notmatch 'Offline tests: (\d+) passed, 0 failed\.') {
+            Write-Error "Offline self-test did not report 0 failed"
+            exit 1
+          }
+          $passed = [int]$Matches[1]
+          if ($passed -lt 27) {
+            Write-Error "Expected at least 27 offline tests, got $passed"
+            exit 1
+          }
