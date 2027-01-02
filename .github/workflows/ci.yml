@@ -13,7 +13,7 @@ jobs:
       - name: Run self-test
         shell: pwsh
         run: |
-          $out = & ./claude-auto.ps1 -SelfTest 2>&1 | Out-String
+          $out = & ./claude-auto.ps1 -SelfTest *>&1 | Out-String
           Write-Host $out
           if ($out -notmatch 'Offline tests: (\d+) passed, 0 failed\.') {
             Write-Error "Offline self-test did not report 0 failed"
